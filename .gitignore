@@ -1,0 +1,34 @@
+# D:\makeup-recipe の git（2026-12-06）
+# まず全部を外して、入れるものだけ「!」で戻す（新しいフォルダが増えても、勝手に入らないように）
+
+/*
+!/.gitignore
+!/AGENTS.md
+!/CLAUDE.md
+!/README.md
+!/makeup-ob/
+!/step1-python/
+
+# 外しているもの（上の /* で外れる。読む人のために書いておく）
+#   photos\ … 自分の顔写真（個人情報）
+#   output\ … 線を引いた結果の画像（顔が写っている）
+
+# デイリー（自分の言葉）は個人的なことが入りうるので、git に入れない（PC の中だけに残す）
+/makeup-ob/デイリー/
+
+# 念のため、入れるフォルダの中に画像が置かれても入らないようにする
+/step1-python/**/*.jpg
+/step1-python/**/*.jpeg
+/step1-python/**/*.png
+/step1-python/**/*.heic
+
+# MediaPipe の学習済みモデル（約3.7MB。無ければ landmarks.py がダウンロードする）
+/step1-python/models/
+
+# Obsidian の画面の状態（開いているタブなど。開くたびに変わる）
+/makeup-ob/.obsidian/workspace*.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
