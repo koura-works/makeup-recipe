@@ -40,7 +40,7 @@ Claude Code 用の `CLAUDE.md` は、このファイルを読み込むだけの1
 | 場所 | 中身 |
 |---|---|
 | `makeup-ob\` | Obsidian の vault（ノート）。`デイリー\` だけは git に入れない |
-| `step1-python\` | ステップ1・2 の Python（`main.py` 全体の流れ・`landmarks.py` 顔の点を取る・`brows.py` 眉の線の位置を計算・`draw.py` 写真に線を描く） |
+| `step1-python\` | ステップ1・2 の Python（`main.py` 全体の流れ・`landmarks.py` 顔の点を取る・`align.py` かたむきを直す・`brows.py` 眉の線の位置を計算・`ruler.py` 黒目で mm に直す・`gaps.py` はみ出しを測る・`draw.py` 写真に線を描く） |
 | `photos\` | 自分の顔写真。**git に入れない・vault に貼らない・クラウドに上げない** |
 | `output\` | 線を引いた結果の画像。顔が写っているので `photos\` と同じ扱い |
 | `README.md` | 何を作っているかの短い説明（くわしくは vault） |

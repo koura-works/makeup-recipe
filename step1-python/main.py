@@ -1,4 +1,4 @@
-"""メイクレシピ ステップ1：写真1枚 → 顔の点 → 眉の線を引いた画像
+"""メイクレシピ ステップ1・2：写真1枚 → 顔の点 → 眉の線を引いた画像
 
 使い方（step1-python フォルダで）:
     python main.py                 … photos フォルダの写真を全部やる
@@ -14,7 +14,10 @@ from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
 from landmarks import get_landmarks
+from align import describe_pose, turn_deg
 from brows import brow_guides, describe
+from gaps import brow_gaps, describe_gaps, gap_label
+from ruler import Ruler
 from draw import draw_guides
 
 HERE = Path(__file__).resolve().parent
@@ -34,15 +37,23 @@ def load(path: Path) -> Image.Image:
 def run(path: Path, out_dir: Path) -> bool:
     print(f"\n== {path.name}")
     image = load(path)
-    pts = get_landmarks(np.asarray(image))
+    pts, matrix = get_landmarks(np.asarray(image))
     if pts is None:
         print("  顔が見つかりませんでした（正面・明るい場所・顔が大きく写った写真で試してください）")
         return False
-    guides = brow_guides(pts)
+    guides, straight, aligner = brow_guides(pts)
+    print(describe_pose(aligner.tilt, turn_deg(matrix)))
+    ruler = Ruler(aligner.straighten(pts))  # mm はかたむきを直した向きで測る
+    print(ruler.describe())
     print(describe(guides))
+    notes = None
+    if ruler.ok:  # ものさしが無いときは、mm のずれは出さない（線だけ引く）
+        gaps = brow_gaps(straight, ruler)
+        print(describe_gaps(gaps))
+        notes = {side: {k: gap_label(r[k]) for k in ("head", "tail")} for side, r in gaps.items()}
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{path.stem}_brow.png"
-    draw_guides(image, guides).save(out)
+    draw_guides(image, guides, notes).save(out)
     print(f"  保存しました: {out}")
     return True
 

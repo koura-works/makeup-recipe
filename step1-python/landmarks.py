@@ -1,6 +1,6 @@
 """1. 顔の点を取る（MediaPipe Face Landmarker）
 
-写真（RGB の numpy 配列）を渡すと、顔の点 478 個の (x, y) ピクセル座標を返す。
+写真（RGB の numpy 配列）を渡すと、顔の点 478 個の (x, y) ピクセル座標と、顔の向きを返す。
 点の番号は 2026-12-06 に試して確かめた（vault の「10 顔の点と眉の目安」に同じ表がある）。
 「右」「左」は写っている本人から見た向き。写真では、本人の右目は画像の左側に写る。
 """
@@ -50,16 +50,22 @@ def ensure_model(path: Path = MODEL_PATH) -> Path:
 
 
 def get_landmarks(rgb: np.ndarray, model_path: Path = MODEL_PATH):
-    """顔の点 (478, 2) をピクセル座標で返す。顔が見つからなければ None。"""
+    """顔の点 (478, 2) のピクセル座標と、顔の向きの行列（4x4）を返す。
+    顔が見つからなければ (None, None)。"""
     h, w = rgb.shape[:2]
     options = vision.FaceLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=str(ensure_model(model_path))),
         num_faces=1,
+        # 顔の向き（どれだけ横を向いているか）も出してもらう（ステップ2）
+        output_facial_transformation_matrixes=True,
     )
     image = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb))
     with vision.FaceLandmarker.create_from_options(options) as landmarker:
         result = landmarker.detect(image)
     if not result.face_landmarks:
-        return None
+        return None, None
     # MediaPipe は 0〜1 の割合で返すので、画像の幅・高さをかけてピクセルにする
-    return np.array([[p.x * w, p.y * h] for p in result.face_landmarks[0]])
+    pts = np.array([[p.x * w, p.y * h] for p in result.face_landmarks[0]])
+    matrices = result.facial_transformation_matrixes
+    matrix = np.array(matrices[0]) if matrices else None
+    return pts, matrix

@@ -5,9 +5,13 @@
 - 眉尻：小鼻 → 目尻 を結んだ線を伸ばして、今の眉の真ん中の高さで止める
 - 眉山：黒目の外側の端から真上に上がって、今の眉の上のふちで止める
 「眉の高さ」は今の眉の点をつないだ折れ線で、端より外は、端の1区間をまっすぐ伸ばして使う。
+
+ステップ2：首がかたむいていると「真上」がずれるので、先に両目が水平になるように点を回して（align.py）、
+まっすぐにした顔で計算する。描くときだけ、元の写真の向きに戻す。
 """
 import numpy as np
 
+from align import Aligner
 from landmarks import POINTS
 
 
@@ -46,8 +50,18 @@ def _vertical_hit(x: float, poly: np.ndarray):
     return min(hits, key=lambda p: p[1]) if hits else None
 
 
-def brow_guides(pts: np.ndarray) -> dict:
-    """左右それぞれの眉頭・眉山・眉尻の位置（ピクセル）と、線を描くための点を返す。"""
+def brow_guides(pts: np.ndarray) -> tuple[dict, dict, Aligner]:
+    """眉の目安を計算する。
+    返すもの：(元の写真の向きの目安, まっすぐにした向きの目安, 向きを行き来する道具)
+    描くときは1つめ、mm やはみ出しを測るときは2つめ（両目が水平なので、横の長さがそのまま測れる）を使う。"""
+    aligner = Aligner(pts)
+    straight = _guides(aligner.straighten(pts))
+    original = {side: {k: aligner.back(v) for k, v in g.items()} for side, g in straight.items()}
+    return original, straight, aligner
+
+
+def _guides(pts: np.ndarray) -> dict:
+    """左右それぞれの眉頭・眉山・眉尻の位置（ピクセル）と、線を描くための点を返す（ステップ1 と同じ計算）。"""
     guides = {}
     for side, idx in POINTS.items():
         upper = pts[idx["brow_upper"]]
