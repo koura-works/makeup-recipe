@@ -39,7 +39,7 @@ def run(path: Path, out_dir: Path) -> bool:
     image = load(path)
     pts, matrix = get_landmarks(np.asarray(image))
     if pts is None:
-        print("  顔が見つかりませんでした（正面・明るい場所・顔が大きく写った写真で試してください）")
+        print("  顔が見つかりませんでした（眉から、あごまで入るように、正面・明るい場所で、顔を大きく撮った写真で試してください）")
         return False
     guides, straight, aligner = brow_guides(pts)
     print(describe_pose(aligner.tilt, turn_deg(matrix)))
