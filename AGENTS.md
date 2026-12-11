@@ -41,6 +41,7 @@ Claude Code 用の `CLAUDE.md` は、このファイルを読み込むだけの1
 |---|---|
 | `makeup-ob\` | Obsidian の vault（ノート）。`デイリー\` だけは git に入れない |
 | `step1-python\` | ステップ1・2 の Python（ファイルごとの役割は `makeup-ob\10 顔の点と眉の目安.md` の「コードのしくみ」） |
+| `step3-web\` | ステップ3 のブラウザ版（HTML・JS）。`vendor\`（MediaPipe の部品）は git に入れない |
 | `photos\` | 自分の顔写真。**git に入れない・vault に貼らない・クラウドに上げない** |
 | `output\` | 線を引いた結果の画像。顔が写っているので `photos\` と同じ扱い |
 | `README.md` | 何を作っているかの短い説明（くわしくは vault） |

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!--
+    セキュリティ：このページが読んでよいもの・通信してよい先を、ブラウザに教える（CSP）。
+    connect-src 'self' … 通信は、このページと同じ場所（自分のサーバー）とだけ。ほかのサイトへ写真を送ろうとしても、ブラウザが止める
+    script-src 'self' 'wasm-unsafe-eval' … 動かすプログラムは自分の場所のものだけ（MediaPipe の WebAssembly は動かしてよい）
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>メイクレシピ｜眉の目安</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>メイクレシピ</h1>
+    <p>正面の顔写真から、眉の目安の線（ここから描く・ここまで描く）を重ねて見せます。写真はこのブラウザの中だけで使い、どこにも送りません。</p>
+  </header>
+
+  <main>
+    <div class="buttons">
+      <label class="button">写真をえらぶ<input id="pick" type="file" accept="image/*"></label>
+      <label class="button">カメラで撮る<input id="camera" type="file" accept="image/*" capture="user"></label>
+    </div>
+    <p id="status" role="status"></p>
+
+    <div id="result" hidden>
+      <canvas id="photo"></canvas>
+      <ul class="legend">
+        <li><span class="dot green"></span>眉頭（小鼻と目頭を結んだ線の先）</li>
+        <li><span class="dot blue"></span>眉山（黒目の外側の端の真上）</li>
+        <li><span class="dot orange"></span>眉尻（小鼻と目尻を結んだ線の先）</li>
+        <li><span class="dot gray"></span>今の眉（MediaPipe の見立て）</li>
+      </ul>
+      <button id="save" type="button" class="button">画像を保存</button>
+      <div id="report"></div>
+    </div>
+  </main>
+
+  <footer>
+    <p>線は目安です。正面を向いて、明るい場所で、顔が大きく写るように撮ると正確になります。</p>
+  </footer>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

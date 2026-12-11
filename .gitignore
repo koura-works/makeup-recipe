@@ -8,6 +8,7 @@
 !/README.md
 !/makeup-ob/
 !/step1-python/
+!/step3-web/
 
 # 外しているもの（上の /* で外れる。読む人のために書いておく）
 #   photos\ … 自分の顔写真（個人情報）
@@ -21,9 +22,16 @@
 /step1-python/**/*.jpeg
 /step1-python/**/*.png
 /step1-python/**/*.heic
+/step3-web/**/*.jpg
+/step3-web/**/*.jpeg
+/step3-web/**/*.png
+/step3-web/**/*.heic
 
 # MediaPipe の学習済みモデル（約3.7MB。無ければ landmarks.py がダウンロードする）
 /step1-python/models/
+
+# ブラウザ版の MediaPipe の部品とモデル（約19MB。無ければ step3-web\get_vendor.py で入れる）
+/step3-web/vendor/
 
 # Obsidian の画面の状態（開いているタブなど。開くたびに変わる）
 /makeup-ob/.obsidian/workspace*.json
