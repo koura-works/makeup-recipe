@@ -10,14 +10,14 @@
   -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>メイクレシピ｜眉の目安</title>
+  <title>メイクレシピ｜眉の目安・目のメイク</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <h1>メイクレシピ</h1>
-    <p>正面の顔写真から、眉の目安の線（ここから描く・ここまで描く）を重ねて見せます。写真はこのブラウザの中だけで使い、どこにも送りません。</p>
+    <p>正面の顔写真から、眉の目安の線（ここから描く・ここまで描く）や、コスプレの目のメイクの形（ここに描く）を重ねて見せます。写真はそのまま（加工しません）。写真はこのブラウザの中だけで使い、どこにも送りません。</p>
   </header>
 
   <main>
@@ -28,15 +28,87 @@
     <p id="status" role="status"></p>
 
     <div id="result" hidden>
+      <div class="modes" role="tablist">
+        <button id="mode-brow" type="button" class="mode on" role="tab" aria-selected="true">眉の目安</button>
+        <button id="mode-eye" type="button" class="mode" role="tab" aria-selected="false">目のメイク（コスプレ）</button>
+      </div>
       <canvas id="photo"></canvas>
-      <ul class="legend">
+      <ul id="brow-legend" class="legend">
         <li><span class="dot green"></span>眉頭（小鼻と目頭を結んだ線の先）</li>
         <li><span class="dot blue"></span>眉山（黒目の外側の端の真上）</li>
         <li><span class="dot orange"></span>眉尻（小鼻と目尻を結んだ線の先）</li>
         <li><span class="dot gray"></span>今の眉（MediaPipe の見立て）</li>
       </ul>
+      <div id="eye-panel" class="panel" hidden>
+        <p id="eye-hint-para" class="hint">白い丸（1〜4）を、指やマウスで動かして自分の目に合わせます。水色の点線は、目のふちの点から求めた「目の楕円」で、平行四辺形はこの楕円をもとに外へ広げて置きます。角は、ラインのいちばん外のはしです：1 は目尻より外（上と下のラインが集まる先）、3 は黒目の上のまつげの生えぎわ、2 は目尻より少し内側で下まぶたより少し下、4 は目頭の近くの少し下。点線の外の辺 1-2 と内の辺 3-4 が平行になるようにすると、きれいな平行四辺形になります。</p>
+        <p id="eye-hint-cat" class="hint" hidden>白い丸（①〜④）を、指やマウスで動かして自分の目に合わせます。① は上のラインの描き始め、④ は下のラインの描き始めで、まぶたのふちにそってすべります。② ははね上げの先、③ は下のラインのはし（目の外）です。</p>
+        <div class="row">
+          <label for="eye-zoom">見る範囲</label>
+          <select id="eye-zoom">
+            <option value="both">両目</option>
+            <option value="right">右目を大きく（写真の左側）</option>
+            <option value="left">左目を大きく（写真の右側）</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="eye-template">形</label>
+          <select id="eye-template">
+            <option value="para">平行四辺形（目のまわり・一重向け）</option>
+            <option value="cat">はね上げ（キャットアイ）</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="eye-preset">ラインの色</label>
+          <select id="eye-preset">
+            <option value="#1a1a1a">黒</option>
+            <option value="#4a2c20" selected>こげ茶</option>
+            <option value="#7a3b2e">赤みのあるブラウン</option>
+            <option value="#6b1f33">ボルドー</option>
+            <option value="#1f2f5a">ネイビー</option>
+            <option value="#d0607a">ピンク</option>
+            <option value="#b8bcc4">シルバー</option>
+            <option value="#f5f5f5">白</option>
+          </select>
+          <input id="eye-color" type="color" value="#4a2c20" aria-label="ラインの色を自由に選ぶ">
+        </div>
+        <div class="row">
+          <label for="eye-upper">上のラインの太さ</label>
+          <input id="eye-upper" type="range" min="1" max="5" step="0.5" value="2.5">
+          <output id="eye-upper-out"></output>
+        </div>
+        <div class="row">
+          <label for="eye-lower">下のラインの太さ</label>
+          <input id="eye-lower" type="range" min="0.5" max="3" step="0.5" value="1">
+          <output id="eye-lower-out"></output>
+        </div>
+        <div class="row">
+          <label for="eye-opacity">濃さ</label>
+          <input id="eye-opacity" type="range" min="30" max="100" step="5" value="80">
+          <output id="eye-opacity-out"></output>
+        </div>
+        <div class="row">
+          <label><input id="eye-shadow" type="checkbox"> アイシャドウ</label>
+          <input id="eye-shadow-color" type="color" value="#b0608a" aria-label="アイシャドウの色">
+          <input id="eye-shadow-mm" type="range" min="2" max="12" step="0.5" value="6" aria-label="アイシャドウの高さ">
+          <output id="eye-shadow-out"></output>
+        </div>
+        <div id="eye-curve-row" class="row">
+          <label for="eye-curve">下のライン 1 → 2 のカーブ</label>
+          <input id="eye-curve" type="range" min="-30" max="30" step="5" value="15">
+          <output id="eye-curve-out"></output>
+        </div>
+        <div id="eye-parallel-row" class="row" hidden>
+          <label><input id="eye-parallel" type="checkbox" checked> 平行四辺形にそろえる（3 は「2 から、1→4 と同じだけずらした所」に自動で置く。3 を動かすと 2 もいっしょに動く）</label>
+        </div>
+        <div class="row">
+          <label><input id="eye-sync" type="checkbox" checked> 左右をそろえる（片方を動かすと、もう片方も同じ形になる）</label>
+        </div>
+        <button id="eye-reset" type="button" class="button small">形をはじめにもどす</button>
+        <p class="hint">一重は、目を開けるとまぶたにかくれる部分があるので、目を開けた写真で「見える場所」に色があるかを見ます。上のラインは少し太めが始めの値です。太さとアイシャドウの高さは、まつげの生えぎわから測っています。</p>
+      </div>
       <button id="save" type="button" class="button">画像を保存</button>
       <div id="report"></div>
+      <div id="eye-report" hidden></div>
     </div>
   </main>
 
