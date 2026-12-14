@@ -65,4 +65,23 @@ footer { margin-top: 32px; }
 #eye-report section { background: #fff; border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; }
 #eye-report h2 { font-size: 1rem; margin: 0 0 4px; }
 #eye-report pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 0.9rem; }
+#eye-help summary { cursor: pointer; color: var(--accent); font-weight: bold; font-size: 0.85rem; }
+
+/* スマホ（せまい画面）で目のメイクを直すとき：
+   写真を画面の上に止めておき、下のつまみをスクロールしても、写真を見ながら直せるようにする */
+@media (max-width: 700px) {
+  #photo.editing {
+    position: sticky; top: 0; z-index: 2;
+    border-radius: 0 0 12px 12px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  }
+  /* つまみの行をつめる：1行目に名前と数字、2行目につまみ */
+  .panel .row:has(input[type="range"]) {
+    display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0 8px; margin: 4px 0;
+  }
+  .panel .row:has(input[type="range"]) > label:first-child { grid-column: 1; grid-row: 1; min-width: 0; }
+  .panel .row:has(input[type="range"]) > input[type="color"] { grid-column: 2; grid-row: 1; }
+  .panel .row:has(input[type="range"]) > output { grid-column: 3; grid-row: 1; min-width: 0; text-align: right; }
+  .panel .row:has(input[type="range"]) > input[type="range"] { grid-column: 1 / -1; grid-row: 2; width: 100%; margin: 2px 0 6px; }
+}
 [hidden] { display: none !important; }

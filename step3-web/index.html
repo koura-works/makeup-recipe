@@ -40,11 +40,14 @@
         <li><span class="dot gray"></span>今の眉（MediaPipe の見立て）</li>
       </ul>
       <div id="eye-panel" class="panel" hidden>
-        <p id="eye-hint-para" class="hint">白い丸（1〜4）を、指やマウスで動かして自分の目に合わせます。水色の点線は、目のふちの点から求めた「目の楕円」で、平行四辺形はこの楕円をもとに外へ広げて置きます。角は、ラインのいちばん外のはしです：1 は目尻より外（上と下のラインが集まる先）、3 は黒目の上のまつげの生えぎわ、2 は目尻より少し内側で下まぶたより少し下、4 は目頭の近くの少し下。点線の外の辺 1-2 と内の辺 3-4 が平行になるようにすると、きれいな平行四辺形になります。</p>
-        <p id="eye-hint-cat" class="hint" hidden>白い丸（①〜④）を、指やマウスで動かして自分の目に合わせます。① は上のラインの描き始め、④ は下のラインの描き始めで、まぶたのふちにそってすべります。② ははね上げの先、③ は下のラインのはし（目の外）です。</p>
+        <details id="eye-help">
+          <summary>使い方の説明</summary>
+          <p id="eye-hint-para" class="hint">白い丸（1〜4）を、指やマウスで動かして自分の目に合わせます。水色の点線は、目のふちの点から求めた「目の楕円」で、平行四辺形はこの楕円をもとに外へ広げて置きます。黄色の点線は「目尻の延長線」（下まぶたのふちを目尻からそのまま外へのばした線）で、はね（目尻から 1 まで）は始めはこの線の上に向きます。角度は「はねの角度」で変えられます。「はねの形」を「S字」にすると、はねの先 1 は黒目の上の生えぎわと同じ高さ（黄色の点線の横線）に置かれ、目尻からゆるい S 字で 1 へ上がります。角は、ラインのいちばん外のはしです：1 は目尻より外（上と下のラインが集まる先）、3 は黒目の上のまつげの生えぎわ、2 は目尻の真下あたりで下まぶたより少し下、4 は目頭のあたり。「目頭をのばす」を入れると、目頭の先 0 が出ます。上まぶたのふちを目頭から 0 までのばして、そのあいだをうめます。0 の向きは、目尻と目頭を結んだ線（目頭から鼻の側へのびる黄色の点線）から測り、始めは鼻の方へ少し下がる向きです。点線の外の辺 1-2 と内の辺 3-4 が平行になるようにすると、きれいな平行四辺形になります。</p>
+          <p id="eye-hint-cat" class="hint" hidden>白い丸（①〜④）を、指やマウスで動かして自分の目に合わせます。① は上のラインの描き始め、④ は下のラインの描き始めで、まぶたのふちにそってすべります。② ははね上げの先、③ は下のラインのはし（目の外）です。</p>
+        </details>
         <div class="row">
           <label for="eye-zoom">見る範囲</label>
-          <select id="eye-zoom">
+          <select id="eye-zoom" autocomplete="off">
             <option value="both">両目</option>
             <option value="right">右目を大きく（写真の左側）</option>
             <option value="left">左目を大きく（写真の右側）</option>
@@ -52,14 +55,14 @@
         </div>
         <div class="row">
           <label for="eye-template">形</label>
-          <select id="eye-template">
+          <select id="eye-template" autocomplete="off">
             <option value="para">平行四辺形（目のまわり・一重向け）</option>
             <option value="cat">はね上げ（キャットアイ）</option>
           </select>
         </div>
         <div class="row">
           <label for="eye-preset">ラインの色</label>
-          <select id="eye-preset">
+          <select id="eye-preset" autocomplete="off">
             <option value="#1a1a1a">黒</option>
             <option value="#4a2c20" selected>こげ茶</option>
             <option value="#7a3b2e">赤みのあるブラウン</option>
@@ -69,39 +72,67 @@
             <option value="#b8bcc4">シルバー</option>
             <option value="#f5f5f5">白</option>
           </select>
-          <input id="eye-color" type="color" value="#4a2c20" aria-label="ラインの色を自由に選ぶ">
+          <input id="eye-color" autocomplete="off" type="color" value="#4a2c20" aria-label="ラインの色を自由に選ぶ">
         </div>
         <div class="row">
-          <label for="eye-upper">上のラインの太さ</label>
-          <input id="eye-upper" type="range" min="1" max="5" step="0.5" value="2.5">
+          <label id="eye-upper-label" for="eye-upper">上のラインの太さ（真ん中）</label>
+          <input id="eye-upper" autocomplete="off" type="range" min="0.5" max="5" step="0.25" value="2">
           <output id="eye-upper-out"></output>
+        </div>
+        <div id="eye-wing-row" class="row">
+          <label for="eye-wing">上のラインの太さ（はね）</label>
+          <input id="eye-wing" autocomplete="off" type="range" min="0.5" max="5" step="0.25" value="3">
+          <output id="eye-wing-out"></output>
+        </div>
+        <div id="eye-wing-style-row" class="row">
+          <label for="eye-wing-style">はねの形</label>
+          <select id="eye-wing-style" autocomplete="off">
+            <option value="straight">まっすぐ（目尻の延長線の向き）</option>
+            <option value="s">S字（黒目の上の高さへ）</option>
+          </select>
+        </div>
+        <div id="eye-angle-row" class="row">
+          <label for="eye-angle">はねの角度（目尻の延長線から）</label>
+          <input id="eye-angle" autocomplete="off" type="range" min="-45" max="75" step="1" value="0">
+          <output id="eye-angle-out"></output>
         </div>
         <div class="row">
           <label for="eye-lower">下のラインの太さ</label>
-          <input id="eye-lower" type="range" min="0.5" max="3" step="0.5" value="1">
+          <input id="eye-lower" autocomplete="off" type="range" min="0.5" max="3" step="0.5" value="1">
           <output id="eye-lower-out"></output>
         </div>
         <div class="row">
           <label for="eye-opacity">濃さ</label>
-          <input id="eye-opacity" type="range" min="30" max="100" step="5" value="80">
+          <input id="eye-opacity" autocomplete="off" type="range" min="30" max="100" step="5" value="80">
           <output id="eye-opacity-out"></output>
         </div>
         <div class="row">
-          <label><input id="eye-shadow" type="checkbox"> アイシャドウ</label>
-          <input id="eye-shadow-color" type="color" value="#b0608a" aria-label="アイシャドウの色">
-          <input id="eye-shadow-mm" type="range" min="2" max="12" step="0.5" value="6" aria-label="アイシャドウの高さ">
+          <label><input id="eye-shadow" autocomplete="off" type="checkbox"> アイシャドウ</label>
+          <input id="eye-shadow-color" autocomplete="off" type="color" value="#b0608a" aria-label="アイシャドウの色">
+          <input id="eye-shadow-mm" autocomplete="off" type="range" min="2" max="12" step="0.5" value="6" aria-label="アイシャドウの高さ">
           <output id="eye-shadow-out"></output>
+        </div>
+        <div id="eye-inner-row" class="row">
+          <label><input id="eye-inner" autocomplete="off" type="checkbox" checked> 目頭をのばす</label>
+          <input id="eye-inner-color" autocomplete="off" type="color" value="#a85a5a" aria-label="目頭の色">
+          <input id="eye-inner-mm" autocomplete="off" type="range" min="0.5" max="4" step="0.25" value="1.5" aria-label="目頭の太さ">
+          <output id="eye-inner-out"></output>
+        </div>
+        <div id="eye-inner-angle-row" class="row">
+          <label for="eye-inner-angle">目頭の向き（目尻と目頭を結んだ線から）</label>
+          <input id="eye-inner-angle" autocomplete="off" type="range" min="-20" max="60" step="1" value="15">
+          <output id="eye-inner-angle-out"></output>
         </div>
         <div id="eye-curve-row" class="row">
           <label for="eye-curve">下のライン 1 → 2 のカーブ</label>
-          <input id="eye-curve" type="range" min="-30" max="30" step="5" value="15">
+          <input id="eye-curve" autocomplete="off" type="range" min="-30" max="30" step="5" value="15">
           <output id="eye-curve-out"></output>
         </div>
         <div id="eye-parallel-row" class="row" hidden>
-          <label><input id="eye-parallel" type="checkbox" checked> 平行四辺形にそろえる（3 は「2 から、1→4 と同じだけずらした所」に自動で置く。3 を動かすと 2 もいっしょに動く）</label>
+          <label><input id="eye-parallel" autocomplete="off" type="checkbox" checked> 平行四辺形にそろえる（3 は「2 から、1→4 と同じだけずらした所」に自動で置く。3 を動かすと 2 もいっしょに動く）</label>
         </div>
         <div class="row">
-          <label><input id="eye-sync" type="checkbox" checked> 左右をそろえる（片方を動かすと、もう片方も同じ形になる）</label>
+          <label><input id="eye-sync" autocomplete="off" type="checkbox" checked> 左右をそろえる（片方を動かすと、もう片方も同じ形になる）</label>
         </div>
         <button id="eye-reset" type="button" class="button small">形をはじめにもどす</button>
         <p class="hint">一重は、目を開けるとまぶたにかくれる部分があるので、目を開けた写真で「見える場所」に色があるかを見ます。上のラインは少し太めが始めの値です。太さとアイシャドウの高さは、まつげの生えぎわから測っています。</p>

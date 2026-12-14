@@ -198,18 +198,83 @@ export function describeShape(frame, placed, pxPerMm, sideName) {
  *   なので、目の開きがせまい目（一重など）では、形も自然に上下にうすくなる。
  * ------------------------------------------------------------------ */
 
-/** 始めの形（目の楕円の座標 [横, 縦]）。ユーザーの絵から読んだ値。 */
+/**
+ * 始めの形。3・2・4 は目の楕円の座標 [横, 縦]（ユーザーの絵から読んだ値）。
+ * 1（はねの先）だけは、目尻からの「向きと長さ」で覚える：
+ *   angle … 目尻の延長線（下まぶたのふちを目尻からそのまま外へのばした線）から何度上か（マイナスは下）
+ *   len … 目尻から 1 までの長さ（その目の幅が 1）
+ */
 export function defaultPara() {
   return {
-    p1: [1.28, -0.25], // 楕円の目尻側のはしより外、まん中より少し下（目尻と同じくらいの高さ）
-    p3: [-0.16, 1.0],  // 楕円のいちばん上（黒目の上の生えぎわ）より少し目頭側
-    p2: [0.68, -1.5],  // 目尻寄りで、楕円の下のはしより下
-    p4: [-1.14, -0.7], // 楕円の目頭側のはしより外で、少し下
+    p1: { angle: 0, len: 0.44 }, // 目尻の延長線の上、目尻から目の幅の 44% 外（はねの先）
+    p1s: [2.0, 1.0],             // 「S字」のはねの先（目の楕円の座標）：楕円のいちばん上（黒目の上の生えぎわ）と同じ高さで、目尻より外
+    p3: [-0.08, 1.3],   // 楕円のいちばん上（黒目の上の生えぎわ）より少し目頭側で、少し上
+    p2: [1.06, -0.78], // 目尻の真下あたりで、下まぶたのふちより少し下
+    p4: [-1.08, -0.28], // 目頭のあたり（目頭と同じ高さ）
+    p0: { angle: 15, len: 0.12 }, // 0（目頭の先）：目頭から鼻の側へ、目の幅の 12%。目尻と目頭を結んだ線より 15度 下へ（見本写真で、目頭から鼻の側の顔の点 244 へ向かう向きが 11〜17度だった）
   };
 }
 
-/** 角を動かせる範囲（とんでもない場所に行かないように） */
-const PARA_LIMITS = { u: [-2.2, 2.6], v: [-3.5, 3] };
+/** 角を動かせる範囲（とんでもない場所に行かないように）。angle は度、len は目の幅が 1 */
+const PARA_LIMITS = { u: [-2.2, 2.6], v: [-3.5, 3], angle: [-45, 75], len: [0.03, 0.8], innerAngle: [-20, 60], innerLen: [0.02, 0.35] };
+
+/** 目尻の延長線を測るのに使う、下まぶたのふちの位置（0＝目頭・1＝目尻）。目尻のすぐそばの点はゆれやすいので、少しはなれた所から目尻へ引く */
+const EXT_FROM = 0.75;
+
+/** 目頭のぬりを始める、上まぶたのふちの位置（0＝目頭・1＝目尻）。ここから目頭まで、だんだん太くする */
+const INNER_FROM = 0.3;
+
+/**
+ * 目尻の延長線：下まぶたのふちを、目尻からそのまま外へのばした向き（長さ1）。
+ * up は、その線に直角で上の向き（はねの角度を測る向き）。
+ * うまく取れないとき（目尻の外へ向かないとき）は、目頭 → 目尻の向きにする。
+ */
+export function eyeExtension(frame) {
+  let d = sub(frame.outer, pointAt(frame.lower, EXT_FROM));
+  const n = Math.hypot(d[0], d[1]);
+  d = n > 0 ? scale(d, 1 / n) : frame.ex;
+  if (dot(d, frame.ex) < 0.5) d = frame.ex; // 60度より外れたら、点がおかしいとみなす
+  let up = [d[1], -d[0]];
+  if (dot(up, frame.ey) < 0) up = scale(up, -1);
+  return { dir: d, up };
+}
+
+/** 1（はねの先）の写真の上の点：目尻から、延長線を angle 度まわした向きへ len だけ。 */
+function wingTip(frame, p1) {
+  const { dir, up } = eyeExtension(frame);
+  const r = (p1.angle * Math.PI) / 180;
+  const v = add(scale(dir, Math.cos(r)), scale(up, Math.sin(r)));
+  return add(frame.outer, scale(v, p1.len * frame.w));
+}
+
+/** 写真の点 → 1（はねの先）の向きと長さ。 */
+function wingFromImage(frame, q) {
+  const { dir, up } = eyeExtension(frame);
+  const d = sub(q, frame.outer);
+  return {
+    angle: (Math.atan2(dot(d, up), dot(d, dir)) * 180) / Math.PI,
+    len: Math.hypot(d[0], d[1]) / (frame.w || 1),
+  };
+}
+
+/**
+ * 0（目頭の先）の写真の上の点：目頭から、目尻と目頭を結んだ線をそのまま鼻の側へのばした向きを、angle 度だけ下へまわした向きへ len だけ。
+ * angle はプラスが下（鼻の方へ下がる）。len は目の幅が 1。
+ */
+function innerTip(frame, p0) {
+  const r = (p0.angle * Math.PI) / 180;
+  const v = add(scale(frame.ex, -Math.cos(r)), scale(frame.ey, -Math.sin(r)));
+  return add(frame.inner, scale(v, p0.len * frame.w));
+}
+
+/** 写真の点 → 0（目頭の先）の向きと長さ。 */
+function innerFromImage(frame, q) {
+  const d = sub(q, frame.inner);
+  return {
+    angle: (Math.atan2(-dot(d, frame.ey), -dot(d, frame.ex)) * 180) / Math.PI,
+    len: Math.hypot(d[0], d[1]) / (frame.w || 1),
+  };
+}
 
 /** 小さな連立方程式（M x = y）をとく（ガウスの消去法）。 */
 function solve(M, y) {
@@ -288,12 +353,12 @@ export function eyeEllipse(frame) {
  * curve：下のラインの 1 → 2 のところの曲がり方（-0.3〜0.3）。顔は立体なので、まっすぐより少し曲げると自然に見える。
  *   プラスは目から遠い側（外・下）へふくらむ、マイナスは目の側へへこむ、0 はまっすぐ。
  */
-export function placePara(frame, shape, curve = 0) {
+export function placePara(frame, shape, curve = 0, wing = "straight") {
   const ease = (v) => v * v * (3 - 2 * v);
   const k = (t, t0, t1) => ease(Math.min(1, Math.max(0, (t - t0) / (t1 - t0 || 1))));
   const lerp = (a, b, v) => a + (b - a) * v;
   const el = eyeEllipse(frame);
-  const P1 = el.toImage(shape.p1);
+  const P1 = wing === "s" ? el.toImage(shape.p1s) : wingTip(frame, shape.p1);
   const P3 = el.toImage(shape.p3);
   const P2 = el.toImage(shape.p2);
   const P4 = el.toImage(shape.p4);
@@ -301,16 +366,39 @@ export function placePara(frame, shape, curve = 0) {
   const offFrom = (lid, t, P) => dot(sub(P, pointAt(lid, t)), frame.ey) / frame.h;
   const offLid = (lid, t, d) => add(pointAt(lid, t), scale(frame.ey, d * frame.h));
 
-  // 上のライン：3（細い）→ まつげの生えぎわ → 目尻（いちばん太い）→ 1（しっぽ。少し細く）
+  // 上のライン：3（細い）→ まつげの生えぎわ → 真ん中（「真ん中の太さ」）→ 目尻（「はねの太さ」）→ 1（はねの先。少し細く）
+  // 太さは2つの段階で決める。点ごとに [点, 真ん中の太さの割合, はねの太さの割合] を持ち、描くときに mm から足し合わせる。
+  //   3 から 3〜目尻の半分まで：真ん中の太さへだんだん太く（3 では 35%）
+  //   3〜目尻の 75% から目尻まで：真ん中の太さから、はねの太さへなめらかに変える
+  //   目尻から 1：はねの太さから、先で 40% まで細く
   // 3 がふちからはなれているときは、目尻に向かってだんだんふちにもどす
   const t3 = Math.min(0.9, nearestT(frame.upper, P3));
   const d3 = offFrom(frame.upper, t3, P3);
-  const upperLine = [[P3, 0.35]];
+  const upperLine = [[P3, 0.35, 0]];
   for (const [, t] of part(frame.upper, t3, 1)) {
     if (t <= t3) continue;
-    upperLine.push([offLid(frame.upper, t, d3 * (1 - k(t, t3, 1))), 0.35 + 0.65 * k(t, t3, 1)]);
+    const s = (t - t3) / (1 - t3 || 1); // 3 から目尻までの何割か
+    const toWing = ease(Math.min(1, Math.max(0, (s - 0.75) / 0.25)));
+    const grow = 0.35 + 0.65 * ease(Math.min(1, s / 0.5));
+    upperLine.push([offLid(frame.upper, t, d3 * (1 - k(t, t3, 1))), grow * (1 - toWing), toWing]);
   }
-  upperLine.push([P1, 0.4]);
+  // 「S字」のはね：はねの下のふちを、目尻から真横（目頭 → 目尻の向き）に出て、ゆるく反りながら 1 へ上がる曲線にする。
+  // はねの上のふちは、描くときに、上のラインの上のふちから 1 へなめらかにつなぐ（eyedraw.js）
+  const wingPath = [];
+  if (wing === "s") {
+    const C = frame.outer;
+    const L = dist(C, P1);
+    const lx = Math.max(0, dot(sub(P1, C), frame.ex));
+    const c1 = add(C, scale(frame.ex, 0.45 * lx));
+    const c2 = sub(P1, scale(sub(P1, C), 0.3)); // 1 には、目尻から 1 へ向かう向きで入る
+    for (let i = 1; i < 16; i++) {
+      const s = i / 16;
+      const u = 1 - s;
+      wingPath.push(add(add(scale(C, u * u * u), scale(c1, 3 * u * u * s)), add(scale(c2, 3 * u * s * s), scale(P1, s * s * s))));
+    }
+    if (!L) wingPath.length = 0;
+  }
+  upperLine.push([P1, 0, 0.4]);
 
   // 下のライン：1（細い）→ 2（いちばん太い）→ 下まぶたより少し下を通って → 4（細い）
   // 2 から 4 までは、ふちからのはなれを 2 の分から 4 の分へなめらかに変える
@@ -335,11 +423,30 @@ export function placePara(frame, shape, curve = 0) {
   }
   lowerLine.push([P4, 0.3]);
 
+  // 目頭：上まぶたのふちを、目頭から 0（目頭の先）までのばして、そのあいだをうめる。
+  // 上まぶたのふちの目頭側 3割（細く始めて、目頭でいちばん太い）→ 0（とがる）。下のふちは 目頭 → 0 のまっすぐ
+  const P0 = shape.p0 ? innerTip(frame, shape.p0) : null;
+  const innerLine = [];
+  if (P0) {
+    for (const [p, t] of part(frame.upper, 0, INNER_FROM).reverse()) innerLine.push([p, 0.2 + 0.8 * ease(1 - t / INNER_FROM)]);
+    innerLine.push([P0, 0]);
+  }
+
   // アイシャドウを置く場所：上まぶたのふち全体
   const lid = part(frame.upper, 0).map(([p, t]) => [p, 0.45 + 0.55 * t]);
+  const ext = eyeExtension(frame);
   return {
     kind: "para",
-    handles: { p1: P1, p2: P2, p3: P3, p4: P4 },
+    wingStyle: wing,
+    wingPath, // S字のはねの下のふち（目尻と 1 のあいだの点）
+    // 補助線（保存する画像には入れない）。まっすぐ：目尻の延長線（1 より少し先まで）。S字：黒目の上の生えぎわの高さの横線
+    extension: wing === "s"
+      ? [el.toImage([0, 1]), el.toImage([Math.max(1.6, shape.p1s[0] + 0.3), 1])]
+      : [frame.outer, add(frame.outer, scale(ext.dir, Math.max(0.45, shape.p1.len + 0.1) * frame.w))],
+    // 補助線（保存する画像には入れない）：目尻と目頭を結んだ線を、目頭から鼻の側へそのままのばした線（0 の角度はここから測る）
+    innerGuide: P0 ? [frame.inner, add(frame.inner, scale(frame.ex, -(shape.p0.len + 0.08) * frame.w))] : null,
+    innerLine, // 目頭のぬり（[点, 太さの割合]。最後が 0）
+    handles: P0 ? { p0: P0, p1: P1, p2: P2, p3: P3, p4: P4 } : { p1: P1, p2: P2, p3: P3, p4: P4 },
     guide: [P1, P3, P4, P2], // 補助線（平行四辺形のまわり。保存する画像には入れない）
     ellipse: el,             // 補助線（目の楕円。保存する画像には入れない）
     upperLine, lowerLine, lid,
@@ -348,7 +455,15 @@ export function placePara(frame, shape, curve = 0) {
 }
 
 /** 平行四辺形（目のまわり）の角を動かしたとき。新しい値（目の楕円の座標）を返す。 */
-export function movePara(frame, shape, key, q) {
+export function movePara(frame, shape, key, q, wing = "straight") {
+  if (key === "p0") {
+    const { angle, len } = innerFromImage(frame, q);
+    return { angle: clamp(angle, PARA_LIMITS.innerAngle), len: clamp(len, PARA_LIMITS.innerLen) };
+  }
+  if (key === "p1" && wing !== "s") {
+    const { angle, len } = wingFromImage(frame, q);
+    return { angle: clamp(angle, PARA_LIMITS.angle), len: clamp(len, PARA_LIMITS.len) };
+  }
   const [u, v] = eyeEllipse(frame).fromImage(q);
   return [clamp(u, PARA_LIMITS.u), clamp(v, PARA_LIMITS.v)];
 }
@@ -380,10 +495,23 @@ export function describePara(frame, placed, pxPerMm, sideName) {
   const lines = [];
   if (pxPerMm) lines.push(`${sideName}の目の幅: ${unit(frame.w)}`);
   lines.push(`目の楕円: 横 ${unit(2 * el.a)}・縦 ${unit(2 * el.b)}${el.fitted ? "" : "（うまく当てはまらなかったので、目頭・目尻とまぶたの上下から決めた）"}`);
-  lines.push(`1（上下のラインが集まる先）: ${inOut(h.p1)}、${updown("目尻", upFrom(h.p1, placed.outer))}`);
+  if (placed.wingStyle === "s") {
+    const top = el.toImage([0, 1]); // 黒目の上の生えぎわ（目の楕円のいちばん上）
+    lines.push(`1（はねの先）: ${inOut(h.p1)}、${updown("目尻", upFrom(h.p1, placed.outer))}、${updown("黒目の上の生えぎわ", upFrom(h.p1, top))}`);
+  } else {
+    const wing = wingFromImage(frame, h.p1);
+    const ang = Math.round(wing.angle);
+    const base = (Math.atan2(dot(sub(h.p1, placed.outer), frame.ey), dot(sub(h.p1, placed.outer), frame.ex)) * 180) / Math.PI;
+    lines.push(`1（はねの先）: 目尻から ${unit(dist(h.p1, placed.outer))}、${ang === 0 ? "目尻の延長線の上" : `目尻の延長線から ${Math.abs(ang)}度 ${ang > 0 ? "上" : "下"}`}（目頭と目尻を結んだ線からは ${Math.round(base)}度）`);
+  }
   lines.push(`3（上のラインの内のはし）: ${inOut(h.p3)}、${Math.abs(d3) < 0.02 * frame.w ? "まつげの生えぎわの上" : `まつげの生えぎわから ${unit(Math.abs(d3))} ${d3 > 0 ? "上" : "下"}`}`);
   lines.push(`2（下のラインの外の角）: ${inOut(h.p2)}、下まぶたのふちから ${unit(Math.abs(d2))} ${d2 >= 0 ? "下" : "上"}`);
   lines.push(`4（下のラインの内のはし）: 目頭から ${unit(Math.abs(x4))} ${x4 < 0 ? "外（鼻の側）" : "内側"}、${updown("目頭", upFrom(h.p4, placed.inner))}`);
+  if (h.p0) {
+    const inner = innerFromImage(frame, h.p0);
+    const ia = Math.round(inner.angle);
+    lines.push(`0（目頭の先）: 目頭から ${unit(dist(h.p0, placed.inner))} 鼻の側、${ia === 0 ? "目尻と目頭を結んだ線のまま" : `目尻と目頭を結んだ線から ${Math.abs(ia)}度 ${ia > 0 ? "下" : "上"}`}`);
+  }
   lines.push(`外の辺 1-2 と内の辺 3-4 のかたむきの差: ${diff.toFixed(0)}度${diff <= 5 ? "（ほぼ平行）" : "（平行にするなら、どちらかの角を動かす）"}`);
   return lines;
 }

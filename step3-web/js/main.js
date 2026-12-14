@@ -184,7 +184,7 @@ function photoPxPerCssPx() {
 function placeOne(side) {
   const frame = current.frames[side];
   return template() === "para"
-    ? placePara(frame, shapes[side].para, Number($("eye-curve").value) / 100)
+    ? placePara(frame, shapes[side].para, Number($("eye-curve").value) / 100, $("eye-wing-style").value)
     : placeShape(frame, shapes[side].cat, $("eye-parallel").checked);
 }
 
@@ -202,8 +202,10 @@ function eyeStyle() {
     color: $("eye-color").value,
     opacity: Number($("eye-opacity").value) / 100,
     upperMm: Number($("eye-upper").value),
+    wingMm: Number($("eye-wing").value),
     lowerMm: Number($("eye-lower").value),
     shadow: { on: $("eye-shadow").checked, color: $("eye-shadow-color").value, mm: Number($("eye-shadow-mm").value) },
+    inner: { on: template() === "para" && $("eye-inner").checked, color: $("eye-inner-color").value, mm: Number($("eye-inner-mm").value) },
   };
 }
 
@@ -239,15 +241,20 @@ function updateEyeReport() {
   if (!current) return;
   const eyes = placedEyes();
   const pxPerMm = current.ruler.ok ? current.pxPerMm : null;
-  const describeOne = template() === "para" ? describePara : describeShape;
+  const innerOn = $("eye-inner").checked;
+  // 目頭をのばさないときは、0（目頭の先）の行を出さない
+  const describeOne = template() === "para"
+    ? (...a) => describePara(...a).filter((line) => innerOn || !line.startsWith("0（"))
+    : describeShape;
   addSection("右目（写真の左側）", describeOne(current.frames.right, eyes.right, pxPerMm, "右"), out);
   addSection("左目（写真の右側）", describeOne(current.frames.left, eyes.left, pxPerMm, "左"), out);
   const s = eyeStyle();
   addSection("太さ（まつげの生えぎわから）", [
     template() === "para"
-      ? `上のライン: 目尻のところで ${s.upperMm}mm（3 に向かって細く、1 のしっぽも少し細く）`
+      ? `上のライン: 真ん中で ${s.upperMm}mm、目尻からのはねで ${s.wingMm}mm（3 に向かって細く、はねの先 1 も少し細く）`
       : `上のライン: 目尻のところで ${s.upperMm}mm（目頭側は細く、はね上げの先はとがらせる）`,
     template() === "para" ? `下のライン: 2 のところで ${s.lowerMm}mm（目尻と 4 に向かって細く）` : `下のライン: ${s.lowerMm}mm`,
+    ...(s.inner.on ? [`目頭: 目頭のところで ${s.inner.mm}mm（上まぶたのふちから続けて、0 に向かってとがらせる）`] : []),
     s.shadow.on ? `アイシャドウ: まぶたのふちから ${s.shadow.mm}mm 上まで（上はぼかす）` : "アイシャドウ: なし",
     pxPerMm ? "mm は黒目の定規で出した目安です" : "※ 黒目の定規が使えないので、太さは目の幅を 28mm として描いています",
   ], out);
@@ -286,6 +293,7 @@ view.addEventListener("pointerdown", (e) => {
   const eyes = placedEyes();
   for (const side of ["right", "left"]) {
     for (const [key, p] of Object.entries(eyes[side].handles)) {
+      if (key === "p0" && !$("eye-inner").checked) continue; // 目頭をぬらないときは、0 はつかめない
       const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
       if (d <= hit && (!best || d < best.d)) best = { side, key, d };
     }
@@ -309,13 +317,23 @@ view.addEventListener("pointermove", (e) => {
     q = sub(q, sub(placed.c4, placed.c1));
     key = "c2";
   }
+  const wingS = tpl === "para" && key === "p1" && $("eye-wing-style").value === "s";
   const value = tpl === "para"
-    ? movePara(current.frames[side], shapes[side].para, key, q)
+    ? movePara(current.frames[side], shapes[side].para, key, q, $("eye-wing-style").value)
     : moveCorner(current.frames[side], key, q);
+  if (wingS) key = "p1s"; // S字のはねの先は、別の値（目の楕円の座標）で覚える
   shapes[side][tpl][key] = value;
   if ($("eye-sync").checked) {
     const other = side === "right" ? "left" : "right";
     shapes[other][tpl][key] = typeof value === "object" ? structuredClone(value) : value;
+  }
+  if (tpl === "para" && key === "p0") {
+    $("eye-inner-angle").value = Math.round(value.angle); // 0 を動かすと、目頭の向きのつまみもついてくる
+    updateOutputs();
+  }
+  if (tpl === "para" && key === "p1" && !wingS) {
+    $("eye-angle").value = Math.round(value.angle); // 1 を動かすと、はねの角度のつまみもついてくる
+    updateOutputs();
   }
   render();
   e.preventDefault();
@@ -346,9 +364,15 @@ function save() {
 /** スライダーの横の数字を出す。 */
 function updateOutputs() {
   $("eye-upper-out").textContent = `${$("eye-upper").value}mm`;
+  $("eye-wing-out").textContent = `${$("eye-wing").value}mm`;
+  const a = Number($("eye-angle").value);
+  $("eye-angle-out").textContent = a === 0 ? "延長線の上" : `${a > 0 ? "上へ" : "下へ"} ${Math.abs(a)}度`;
   $("eye-lower-out").textContent = `${$("eye-lower").value}mm`;
   $("eye-opacity-out").textContent = `${$("eye-opacity").value}%`;
   $("eye-shadow-out").textContent = `高さ ${$("eye-shadow-mm").value}mm`;
+  const ia = Number($("eye-inner-angle").value);
+  $("eye-inner-angle-out").textContent = ia === 0 ? "線のまま" : `${ia > 0 ? "下へ" : "上へ"} ${Math.abs(ia)}度`;
+  $("eye-inner-out").textContent = `${$("eye-inner-mm").value}mm`;
   const c = Number($("eye-curve").value);
   $("eye-curve-out").textContent = c === 0 ? "まっすぐ" : `${c > 0 ? "外へ" : "目の側へ"} ${Math.abs(c)}`;
 }
@@ -373,6 +397,12 @@ $("eye-zoom").addEventListener("change", () => setMode("eye"));
 $("eye-template").addEventListener("change", () => {
   $("eye-parallel-row").hidden = template() !== "cat"; // 「平行四辺形にそろえる」は、はね上げの形だけ
   $("eye-curve-row").hidden = template() !== "para"; // 「1 → 2 のカーブ」は、平行四辺形の形だけ
+  $("eye-wing-row").hidden = template() !== "para"; // はねの太さ・角度も、平行四辺形の形だけ
+  $("eye-wing-style-row").hidden = template() !== "para";
+  $("eye-inner-row").hidden = template() !== "para"; // 目頭も、平行四辺形の形だけ
+  $("eye-inner-angle-row").hidden = template() !== "para" || !$("eye-inner").checked;
+  $("eye-angle-row").hidden = template() !== "para" || $("eye-wing-style").value === "s"; // 角度は「まっすぐ」のはねだけ
+  $("eye-upper-label").textContent = template() === "para" ? "上のラインの太さ（真ん中）" : "上のラインの太さ";
   $("eye-hint-para").hidden = template() !== "para"; // 説明も、選んだ形のものだけ出す（角の番号の意味が形ごとにちがうため）
   $("eye-hint-cat").hidden = template() !== "cat";
   render();
@@ -382,7 +412,31 @@ $("eye-preset").addEventListener("change", () => {
   $("eye-color").value = $("eye-preset").value;
   render();
 });
-for (const id of ["eye-parallel", "eye-curve", "eye-color", "eye-upper", "eye-lower", "eye-opacity", "eye-shadow", "eye-shadow-color", "eye-shadow-mm"]) {
+// はねの形（まっすぐ／S字）を変えたとき
+$("eye-wing-style").addEventListener("change", () => {
+  $("eye-angle-row").hidden = template() !== "para" || $("eye-wing-style").value === "s";
+  render();
+  updateEyeReport();
+});
+// はねの角度：両目の 1 を、目尻のまわりで回す（長さはそのまま）。左右は自然に左右反対になる
+$("eye-angle").addEventListener("input", () => {
+  for (const side of ["right", "left"]) shapes[side].para.p1.angle = Number($("eye-angle").value);
+  updateOutputs();
+  render();
+});
+$("eye-angle").addEventListener("change", updateEyeReport);
+// 目頭の向き：両目の 0 を、目頭のまわりで回す（長さはそのまま）
+$("eye-inner-angle").addEventListener("input", () => {
+  for (const side of ["right", "left"]) shapes[side].para.p0.angle = Number($("eye-inner-angle").value);
+  updateOutputs();
+  render();
+});
+$("eye-inner-angle").addEventListener("change", updateEyeReport);
+$("eye-inner").addEventListener("change", () => {
+  $("eye-inner-angle-row").hidden = template() !== "para" || !$("eye-inner").checked;
+  updateEyeReport();
+});
+for (const id of ["eye-inner", "eye-inner-color", "eye-inner-mm", "eye-parallel", "eye-curve", "eye-color", "eye-upper", "eye-wing", "eye-lower", "eye-opacity", "eye-shadow", "eye-shadow-color", "eye-shadow-mm"]) {
   $(id).addEventListener("input", () => {
     updateOutputs();
     render();
@@ -394,6 +448,8 @@ $("eye-reset").addEventListener("click", () => {
   shapes.left[template()] = newShapes()[template()];
   if (template() === "para") {
     $("eye-curve").value = $("eye-curve").defaultValue; // カーブも始めの値に
+    $("eye-angle").value = shapes.right.para.p1.angle; // はねの角度も始めの値に
+    $("eye-inner-angle").value = shapes.right.para.p0.angle; // 目頭の向きも始めの値に
     updateOutputs();
   }
   render();
@@ -402,6 +458,8 @@ $("eye-reset").addEventListener("click", () => {
 // 画面の大きさが変わったら（スマホを横にした など）、角の丸の大きさを合わせ直す
 window.addEventListener("resize", () => render());
 updateOutputs();
+// 使い方の説明は、広い画面（PC）では始めから開いておく。スマホでは、写真とつまみの間が長くならないようにたたんでおく
+$("eye-help").open = window.matchMedia("(min-width: 701px)").matches;
 
 // ページを開いたらすぐ MediaPipe の用意を始める（写真を選ぶまでの間に読み終わるように）
 setStatus("準備しています…（はじめは少し時間がかかります）");
